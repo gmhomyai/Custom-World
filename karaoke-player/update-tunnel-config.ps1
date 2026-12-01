@@ -3,12 +3,14 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$TunnelUrl,
 
-    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$RepoRoot = '',
     [switch]$DryRun,
     [switch]$NoPush
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
 
 function Log([string]$Message) {
     Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $Message"

@@ -1,15 +1,17 @@
 [CmdletBinding()]
 param(
     [string]$CloudflaredPath = '',
-    [string]$CloudflaredConfig = (Join-Path $env:USERPROFILE '.cloudflared\config.yml'),
+    [string]$CloudflaredConfig = '',
     [string]$Target = 'http://127.0.0.1:8787',
-    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$RepoRoot = '',
     [switch]$StartServer,
     [string]$ServerRoot = '',
     [string]$NodePath = 'node'
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
+if (-not $CloudflaredConfig) { $CloudflaredConfig = Join-Path $env:USERPROFILE '.cloudflared\config.yml' }
 $repo = (Resolve-Path $RepoRoot).Path
 $updater = Join-Path $PSScriptRoot 'update-tunnel-config.ps1'
 

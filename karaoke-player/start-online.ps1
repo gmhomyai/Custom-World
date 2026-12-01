@@ -6,7 +6,8 @@ param(
     [string]$RepoRoot = '',
     [switch]$StartServer,
     [string]$ServerRoot = '',
-    [string]$NodePath = 'node'
+    [string]$NodePath = 'node',
+    [switch]$ForceRestart
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,9 +30,14 @@ if ($StartServer) {
     if (-not $ServerRoot) { $ServerRoot = Join-Path $repo 'karaoke-player' }
     $serverScript = Join-Path $ServerRoot 'server.mjs'
     if (-not (Test-Path $serverScript)) { throw "server.mjs not found at $serverScript. Pass -ServerRoot." }
-    Write-Host "Starting server: $serverScript"
-    Start-Process -FilePath $NodePath -ArgumentList @('server.mjs') -WorkingDirectory $ServerRoot | Out-Null
-    Start-Sleep -Seconds 2
+    $listening = Get-NetTCPConnection -State Listen -LocalPort 8787 -ErrorAction SilentlyContinue
+    if ($listening) {
+        Write-Host 'Server already listening on port 8787; not starting another.'
+    } else {
+        Write-Host "Starting server: $serverScript"
+        Start-Process -FilePath $NodePath -ArgumentList @('server.mjs') -WorkingDirectory $ServerRoot | Out-Null
+        Start-Sleep -Seconds 2
+    }
 }
 
 $cloudflared = Find-Cloudflared
@@ -44,6 +50,22 @@ if (-not $hostname) { throw "No hostname found in $tunnelConfig; named tunnel in
 
 $targetUri = [Uri]$Target
 if ($targetUri.Scheme -ne 'http' -or -not $targetUri.Host) { throw "Invalid -Target: $Target" }
+
+if (-not $ForceRestart) {
+    $existing = Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -and $_.CommandLine -like "*$tunnelId*" } |
+        Select-Object -First 1
+    if ($existing) {
+        Write-Host "Named tunnel already running (PID $($existing.ProcessId)); not starting another."
+        exit 0
+    }
+    $info = & $cloudflared tunnel info $tunnelId 2>&1 | Out-String
+    if ($info -match 'CONNECTOR ID' -and $info -match 'windows_amd64') {
+        Write-Host 'Named tunnel already has active connectors; not starting another.'
+        exit 0
+    }
+}
+
 $publicUrl = "https://$hostname"
 Write-Host "Using existing named tunnel '$tunnelId' ($publicUrl)"
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $updater -RepoRoot $repo -TunnelUrl $publicUrl

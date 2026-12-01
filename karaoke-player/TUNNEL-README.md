@@ -34,6 +34,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\karaoke-player\start-onlin
 
 > ถ้า `server.mjs` ของเว็บมีการเริ่ม named tunnel เองอยู่แล้ว อย่าเปิด launcher นี้ซ้ำ เพราะจะทำให้ tunnel เดียวกันทำงานสอง process ให้เลือกใช้วิธีใดวิธีหนึ่ง
 
+## ตั้ง tunnel ให้รันถาวร (ต้องใช้ Administrator)
+
+```powershell
+Start-Process powershell -Verb RunAs -ArgumentList @(
+  '-NoProfile','-ExecutionPolicy','Bypass','-File',
+  'C:\Custom-World\karaoke-player\install-tunnel-task.ps1'
+)
+```
+
+สคริปต์จะหยุดเฉพาะ cloudflared ที่เป็นของ Karaoke (`tunnel ID` เดิม หรือ `cloudflared-quick.yml`) ไม่แตะ playit/Palworld แล้วสร้าง Scheduled Task ชื่อ `HomYai Karaoke Tunnel` ให้เริ่มตอนเปิดเครื่อง
+
+## ต้องเปลี่ยน Nameserver ที่ DigitalPlat
+
+โดเมน `qd.je` ต้องชี้ nameserver ไปที่ Cloudflare ก่อน ลิงก์จึงจะใช้งานได้:
+
+```text
+khloe.ns.cloudflare.com
+razvan.ns.cloudflare.com
+```
+
+เปลี่ยนได้ที่ Dashboard ของ DigitalPlat: <https://domain.digitalplat.org/> จากนั้นรอ Cloudflare ตรวจสอบจนสถานะ zone เป็น Active
+
 ## Git credentials
 
 สคริปต์ไม่เก็บ token หรือ secret ใด ๆ หาก `git push` ไม่ผ่าน ให้ตั้งค่าบนเครื่อง 105 โดยไม่ใส่ token ลงไฟล์ repo เช่นใช้ GitHub CLI:

@@ -21,9 +21,9 @@ $normalized = $TunnelUrl.Trim().TrimEnd('/')
 try {
     $uri = [Uri]$normalized
     if ($uri.Scheme -ne 'https' -or
-        $uri.Host -notmatch '^[a-z0-9-]+\.trycloudflare\.com$' -or
+        $uri.Host -notmatch '^[a-z0-9][a-z0-9.-]*[a-z0-9]$' -or
         $uri.AbsolutePath -ne '/') {
-        throw 'TunnelUrl must be exactly https://<name>.trycloudflare.com (without a path).'
+        throw 'TunnelUrl must be an HTTPS hostname without a path, for example https://qd.je.'
     }
 } catch {
     throw "Invalid tunnel URL: $($_.Exception.Message)"
@@ -51,7 +51,7 @@ if ($DryRun) {
 Log "Updated $configPath"
 
 function Git([string[]]$Arguments) {
-    & git -C $repo @Arguments
+    & git.exe -C $repo @Arguments
     if ($LASTEXITCODE -ne 0) { throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
 }
 

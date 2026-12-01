@@ -1,18 +1,18 @@
-# อัปเดตลิงก์ Karaoke Quick Tunnel
+# อัปเดตลิงก์ Karaoke Named Tunnel
 
-สคริปต์นี้ใช้กับเครื่องเซิร์ฟเวอร์ 105 และจะอัปเดต `server-config.json` ให้ APK อ่านลิงก์ล่าสุดจาก raw GitHub
+สคริปต์นี้ใช้กับเครื่องเซิร์ฟเวอร์ 105 และใช้ **Named Tunnel เดิม** จาก `%USERPROFILE%\.cloudflared\config.yml` ไม่สร้าง Quick Tunnel ใหม่ จากนั้นอัปเดต `server-config.json` ให้ APK อ่านลิงก์จาก raw GitHub
 
 ## ใช้งาน
 
-ต้องเปิดเว็บ Karaoke ที่ `http://127.0.0.1:8787` ก่อน แล้วรันจาก root ของ repo:
+ต้องเปิดเว็บ Karaoke ที่ `http://127.0.0.1:8787` และมี `hostname` ใน config เดิมก่อน แล้วรันจาก root ของ repo:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\karaoke-player\start-online.ps1
 ```
 
-หรือดับเบิลคลิก `karaoke-player\start-online.bat` สคริปต์จะจับ `https://<name>.trycloudflare.com` จาก output ของ cloudflared แล้วทำสิ่งต่อไปนี้:
+หรือดับเบิลคลิก `karaoke-player\start-online.bat` สคริปต์จะอ่าน tunnel/hostname เดิม แล้วรัน `cloudflared tunnel run <tunnel-id>` จากนั้นทำสิ่งต่อไปนี้:
 
-1. เขียน `onlineUrl` เป็น `https://<name>.trycloudflare.com/karaoke-player/`
+1. เขียน `onlineUrl` เป็น `https://<hostname เดิม>/karaoke-player/`
 2. ตรวจ JSON ด้วย `ConvertFrom-Json` ก่อนเขียนไฟล์
 3. `git add` เฉพาะ `server-config.json`
 4. commit ด้วยข้อความ `Update online tunnel URL`
@@ -22,7 +22,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\karaoke-player\start-onlin
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\karaoke-player\update-tunnel-config.ps1 `
-  -RepoRoot . -TunnelUrl https://example.trycloudflare.com -DryRun
+  -RepoRoot . -TunnelUrl https://qd.je -DryRun
 ```
 
 หากเว็บเซิร์ฟเวอร์อยู่ในโฟลเดอร์อื่นและต้องการให้สคริปต์ช่วยเปิด Node ด้วย ให้ใช้:
@@ -32,7 +32,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\karaoke-player\start-onlin
   -StartServer -ServerRoot 'C:\path\to\karaoke-player'
 ```
 
-> ถ้า `server.mjs` ของเว็บมีการเริ่ม cloudflared เองอยู่แล้ว อย่าใช้ `-StartServer` ร่วมกับ launcher ที่เริ่ม tunnel ซ้ำ ให้เปิดเว็บด้วยวิธีเดิม แล้วใช้ `start-online.ps1` สำหรับ tunnel เพียงตัวเดียว
+> ถ้า `server.mjs` ของเว็บมีการเริ่ม named tunnel เองอยู่แล้ว อย่าเปิด launcher นี้ซ้ำ เพราะจะทำให้ tunnel เดียวกันทำงานสอง process ให้เลือกใช้วิธีใดวิธีหนึ่ง
 
 ## Git credentials
 

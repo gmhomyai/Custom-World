@@ -1,154 +1,34 @@
 package com.homyai.karaoke;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.net.Uri;
-import android.os.Bundle;
-import android.view.View;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
-
-import org.json.JSONObject;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import android.app.*;import android.os.*;import android.content.*;import android.net.Uri;import android.graphics.Color;import android.graphics.drawable.GradientDrawable;import android.media.MediaPlayer;import android.view.*;import android.widget.*;import android.util.Log;import android.webkit.*;import java.util.*;import java.net.*;import java.io.*;import org.json.*;
 
 public class MainActivity extends Activity {
-  static final String PREFS = "karaoke_prefs";
-  static final String KEY_ONLINE = "online_url";
-  static final String DEFAULT_LAN = "http://192.168.1.105:8787/karaoke-player/";
-  static final String DEFAULT_ONLINE = "https://networking-cognitive-influenced-oriental.trycloudflare.com/karaoke-player/";
-  static final String CONFIG_URL = "https://raw.githubusercontent.com/gmhomyai/Custom-World/main/karaoke-player/server-config.json";
-  static final String DISCORD_URL = "https://discord.gg/PA9dAhxdXP";
-
-  LinearLayout launcher;
-  WebView webView;
-  TextView txtOnlineUrl;
-  SharedPreferences prefs;
-
-  @Override protected void onCreate(Bundle savedInstanceState) {
-    super.onCreate(savedInstanceState);
-    setContentView(R.layout.activity_main);
-    prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-    launcher = findViewById(R.id.launcher);
-    webView = findViewById(R.id.webview);
-    txtOnlineUrl = findViewById(R.id.txtOnlineUrl);
-
-    setupWebView();
-    updateOnlineLabel();
-
-    findViewById(R.id.btnLan).setOnClickListener(v -> openUrl(getLanUrl()));
-    findViewById(R.id.btnOnline).setOnClickListener(v -> openUrl(getOnlineUrl()));
-    findViewById(R.id.btnSettings).setOnClickListener(v -> showSettings());
-    findViewById(R.id.btnDiscord).setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(DISCORD_URL))));
-
-    fetchRemoteConfig();
+  static final int PICK=10; static final String YOUTUBE_KEY="AIzaSyAwJz8c8IWoLQdun-libk6-YVxJabdWd7I"; LinearLayout root; EditText search; ListView list; ArrayAdapter<String> adapter; MediaPlayer player; ArrayList<Uri> files=new ArrayList<>(); ArrayList<String> names=new ArrayList<>(); ArrayList<String> displayNames=new ArrayList<>(); ArrayList<Integer> queue=new ArrayList<>(); ArrayList<String> history=new ArrayList<>(); ArrayList<String> onlineNames=new ArrayList<>(); ArrayList<String> onlineUrls=new ArrayList<>(); ArrayList<String> onlineQueueNames=new ArrayList<>(); ArrayList<String> onlineQueueUrls=new ArrayList<>(); TextView nowPlaying,queueInfo,historyInfo; int visibleLocalCount=0,current=-1;
+  int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);} TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setPadding(dp(12),dp(8),dp(12),dp(8));return v;}
+  GradientDrawable bg(int color,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
+  Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(Color.WHITE);b.setTextSize(12);b.setAllCaps(false);b.setBackground(bg(Color.rgb(66,55,130),14));b.setPadding(dp(8),0,dp(8),0);return b;}
+  @Override public void onCreate(Bundle b){super.onCreate(b);build();}
+  void build(){
+    root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(14),dp(14),dp(14));root.setBackgroundColor(Color.rgb(9,12,22));
+    LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);TextView title=text("KARAOKE PLAYER",22,Color.WHITE);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView badge=text("ANDROID",11,Color.rgb(187,171,255));badge.setGravity(Gravity.CENTER);badge.setBackground(bg(Color.rgb(38,32,75),20));header.addView(badge,new LinearLayout.LayoutParams(dp(82),dp(36)));root.addView(header);
+    TextView sub=text("ค้นหาเพลง  •  จัดคิว  •  เล่นต่ออัตโนมัติ",12,Color.rgb(157,166,195));root.addView(sub);
+    LinearLayout searchRow=new LinearLayout(this);searchRow.setPadding(0,dp(8),0,dp(8));search=new EditText(this);search.setSingleLine(true);search.setHint("⌕  ค้นหาเพลงในเครื่อง...");search.setTextColor(Color.WHITE);search.setHintTextColor(Color.rgb(145,153,180));search.setTextSize(15);search.setPadding(dp(14),0,dp(14),0);search.setBackground(bg(Color.rgb(27,33,52),18));search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int d){}public void onTextChanged(CharSequence s,int a,int b,int c){filter(s.toString());}public void afterTextChanged(android.text.Editable e){}});searchRow.addView(search,new LinearLayout.LayoutParams(0,dp(50),1));Button find=button("ค้นหา");find.setOnClickListener(v->searchOnline());searchRow.addView(find,new LinearLayout.LayoutParams(dp(82),dp(50)));root.addView(searchRow);
+    LinearLayout actions=new LinearLayout(this);Button choose=button("+ เพิ่มเพลง");choose.setOnClickListener(v->pick());Button play=button("▶ เล่น");play.setOnClickListener(v->playSelected());Button stop=button("■ หยุด");stop.setOnClickListener(v->stop());Button next=button("ข้าม ▶");next.setOnClickListener(v->next());actions.addView(choose,new LinearLayout.LayoutParams(0,dp(46),1));actions.addView(play,new LinearLayout.LayoutParams(0,dp(46),1));actions.addView(stop,new LinearLayout.LayoutParams(0,dp(46),1));actions.addView(next,new LinearLayout.LayoutParams(0,dp(46),1));root.addView(actions);
+    nowPlaying=text("ยังไม่ได้เล่นเพลง",14,Color.rgb(211,216,240));nowPlaying.setBackground(bg(Color.rgb(22,28,45),14));root.addView(nowPlaying,new LinearLayout.LayoutParams(-1,dp(52)));
+    list=new ListView(this);list.setDivider(null);list.setDividerHeight(dp(8));adapter=new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,displayNames){@Override public View getView(int p,View c,android.view.ViewGroup parent){TextView v=(TextView)super.getView(p,c,parent);v.setTextColor(Color.WHITE);v.setTextSize(15);v.setGravity(Gravity.CENTER_VERTICAL);v.setPadding(dp(16),0,dp(16),0);v.setBackground(bg(Color.rgb(25,32,52),14));return v;}};list.setAdapter(adapter);list.setOnItemClickListener((p,v,pos,id)->{if(pos>=visibleLocalCount){int online=pos-visibleLocalCount;if(online<onlineUrls.size()){onlineQueueNames.add(onlineNames.get(online));onlineQueueUrls.add(onlineUrls.get(online));refreshInfo();playYouTube(onlineNames.get(online),onlineUrls.get(online));}return;}int real=filteredIndex(pos);if(real>=0){queue.add(real);refreshInfo();Toast.makeText(this,"เพิ่มเข้าคิว: "+names.get(real),Toast.LENGTH_SHORT).show();if(current<0)playIndex(real);}});list.setOnItemLongClickListener((p,v,pos,id)->{if(pos>=visibleLocalCount){int online=pos-visibleLocalCount;if(online<onlineUrls.size()){onlineQueueNames.add(onlineNames.get(online));onlineQueueUrls.add(onlineUrls.get(online));refreshInfo();Toast.makeText(this,"เพิ่ม YouTube เข้าคิวแล้ว",Toast.LENGTH_SHORT).show();}return true;}return false;});root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+    queueInfo=text("คิวเพลง: 0",12,Color.rgb(169,178,207));historyInfo=text("ประวัติ: ยังไม่มี",12,Color.rgb(169,178,207));root.addView(queueInfo);root.addView(historyInfo);setContentView(root);
   }
-
-  void setupWebView() {
-    WebSettings s = webView.getSettings();
-    s.setJavaScriptEnabled(true);
-    s.setDomStorageEnabled(true);
-    s.setMediaPlaybackRequiresUserGesture(false);
-    s.setAllowFileAccess(true);
-    s.setAllowContentAccess(true);
-    s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-    webView.setWebViewClient(new WebViewClient() {
-      @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
-        if (url == null) return false;
-        if (url.startsWith("http://") || url.startsWith("https://")) { view.loadUrl(url); return true; }
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
-        return true;
-      }
-    });
-    webView.setWebChromeClient(new WebChromeClient());
-  }
-
-  String getLanUrl() { return DEFAULT_LAN; }
-  String getOnlineUrl() { return prefs.getString(KEY_ONLINE, DEFAULT_ONLINE); }
-
-  void updateOnlineLabel() {
-    String url = getOnlineUrl();
-    txtOnlineUrl.setText("ออนไลน์: " + url);
-  }
-
-  void openUrl(String url) {
-    if (url == null || url.trim().isEmpty()) { Toast.makeText(this, "ยังไม่มี URL", Toast.LENGTH_SHORT).show(); return; }
-    launcher.setVisibility(View.GONE);
-    webView.setVisibility(View.VISIBLE);
-    webView.loadUrl(url.trim());
-  }
-
-  void showSettings() {
-    final EditText input = new EditText(this);
-    input.setSingleLine(true);
-    input.setText(getOnlineUrl());
-    input.setSelection(input.getText().length());
-    new AlertDialog.Builder(this)
-      .setTitle("ตั้งค่า URL ออนไลน์")
-      .setMessage("ใส่ลิงก์ tunnel ล่าสุด (คงที่ได้ถ้าอัปเดตจาก GitHub config)")
-      .setView(input)
-      .setPositiveButton("บันทึก", (d, w) -> {
-        String val = input.getText().toString().trim();
-        if (!val.isEmpty()) {
-          prefs.edit().putString(KEY_ONLINE, val).apply();
-          updateOnlineLabel();
-          Toast.makeText(this, "บันทึก URL แล้ว", Toast.LENGTH_SHORT).show();
-        }
-      })
-      .setNeutralButton("ดึงจาก GitHub", (d, w) -> fetchRemoteConfig())
-      .setNegativeButton("ยกเลิก", null)
-      .show();
-  }
-
-  void fetchRemoteConfig() {
-    new Thread(() -> {
-      try {
-        HttpURLConnection c = (HttpURLConnection) new URL(CONFIG_URL).openConnection();
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(10000);
-        c.setRequestProperty("Accept", "application/json");
-        int status = c.getResponseCode();
-        BufferedReader r = new BufferedReader(new InputStreamReader(status >= 200 && status < 300 ? c.getInputStream() : c.getErrorStream()));
-        StringBuilder b = new StringBuilder();
-        String line;
-        while ((line = r.readLine()) != null) b.append(line);
-        r.close();
-        if (status < 200 || status >= 300) throw new Exception("HTTP " + status);
-        JSONObject json = new JSONObject(b.toString());
-        String online = json.optString("onlineUrl", "").trim();
-        if (!online.isEmpty()) {
-          prefs.edit().putString(KEY_ONLINE, online).apply();
-          runOnUiThread(() -> { updateOnlineLabel(); Toast.makeText(this, "อัปเดต URL ออนไลน์จาก GitHub แล้ว", Toast.LENGTH_SHORT).show(); });
-        }
-      } catch (Exception e) {
-        runOnUiThread(() -> Toast.makeText(this, "ดึง config ไม่สำเร็จ: " + e.getMessage(), Toast.LENGTH_SHORT).show());
-      }
-    }).start();
-  }
-
-  @Override public void onBackPressed() {
-    if (webView.getVisibility() == View.VISIBLE && webView.canGoBack()) {
-      webView.goBack();
-      return;
-    }
-    if (webView.getVisibility() == View.VISIBLE) {
-      webView.stopLoading();
-      webView.loadUrl("about:blank");
-      webView.setVisibility(View.GONE);
-      launcher.setVisibility(View.VISIBLE);
-      return;
-    }
-    super.onBackPressed();
-  }
+  void pick(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"video/*","audio/*"});i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,PICK);}
+  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r!=PICK||c!=RESULT_OK)return;if(d.getClipData()!=null){for(int i=0;i<d.getClipData().getItemCount();i++)add(d.getClipData().getItemAt(i).getUri());}else if(d.getData()!=null)add(d.getData());filter(search.getText().toString());}
+  void add(Uri u){files.add(u);String s=u.getLastPathSegment();names.add(s==null?"เพลงใหม่":s.replaceFirst("\\.[^.]+$",""));}
+  int filteredIndex(int pos){String q=search.getText().toString().toLowerCase();int n=-1;for(int i=0;i<names.size();i++)if(names.get(i).toLowerCase().contains(q)&&++n==pos)return i;return -1;}
+  void filter(String q){displayNames.clear();visibleLocalCount=0;for(String n:names)if(n.toLowerCase().contains(q.toLowerCase())){displayNames.add(n);visibleLocalCount++;}for(String n:onlineNames)displayNames.add("▶ YouTube  •  "+n);adapter.notifyDataSetChanged();}
+  void searchOnline(){final String q=search.getText().toString().trim();if(q.length()==0){filter("");return;}queueInfo.setText("กำลังค้นหา YouTube...");Toast.makeText(this,"กำลังค้นหา YouTube...",Toast.LENGTH_SHORT).show();new Thread(()->{try{String api="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q="+URLEncoder.encode(q,"UTF-8")+"&key="+YOUTUBE_KEY;HttpURLConnection c=(HttpURLConnection)new URL(api).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(15000);int status=c.getResponseCode();InputStream stream=status>=200&&status<300?c.getInputStream():c.getErrorStream();BufferedReader r=new BufferedReader(new InputStreamReader(stream));StringBuilder b=new StringBuilder();String line;while((line=r.readLine())!=null)b.append(line);if(status<200||status>=300)throw new Exception("HTTP "+status+" "+b.toString());JSONArray items=new JSONObject(b.toString()).getJSONArray("items");onlineNames.clear();onlineUrls.clear();for(int i=0;i<items.length();i++){JSONObject x=items.getJSONObject(i);String id=x.getJSONObject("id").getString("videoId");onlineNames.add(x.getJSONObject("snippet").getString("title"));onlineUrls.add("https://www.youtube.com/watch?v="+id);}runOnUiThread(()->{filter(q);queueInfo.setText("YouTube: "+onlineNames.size()+" รายการ  •  แตะเพื่อเปิดเล่น");Toast.makeText(this,"พบ YouTube "+onlineNames.size()+" รายการ",Toast.LENGTH_SHORT).show();});}catch(Exception e){Log.e("KaraokeYouTube","search failed",e);runOnUiThread(()->{queueInfo.setText("YouTube API ใช้งานไม่ได้  •  แตะค้นหาอีกครั้งหรือเปิดเว็บ");new AlertDialog.Builder(this).setTitle("ค้นหา YouTube ไม่สำเร็จ").setMessage(e.getMessage()==null?"ตรวจอินเทอร์เน็ตหรือ API Key":e.getMessage()).setPositiveButton("เปิด YouTube",(d,w)->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/results?search_query="+Uri.encode(q))))).setNegativeButton("ปิด",null).show();});}}).start();}
+  void refreshInfo(){queueInfo.setText("คิวเพลง: "+(queue.size()+onlineQueueNames.size())+"  •  YouTube: "+onlineQueueNames.size());historyInfo.setText(history.isEmpty()?"ประวัติ: ยังไม่มี":"ประวัติล่าสุด: "+history.get(history.size()-1));}
+  void playSelected(){if(!queue.isEmpty())playIndex(queue.get(0));else if(!files.isEmpty())playIndex(0);}
+  void playIndex(int i){if(i<0||i>=files.size())return;stop();current=i;player=MediaPlayer.create(this,files.get(i));if(player==null){Toast.makeText(this,"ไฟล์นี้เล่นไม่ได้ในตัวเล่น Android",Toast.LENGTH_LONG).show();return;}nowPlaying.setText("กำลังเล่น  •  "+names.get(i));history.remove(names.get(i));history.add(names.get(i));if(history.size()>30)history.remove(0);refreshInfo();player.setOnCompletionListener(v->next());player.start();}
+  void next(){if(player!=null){player.release();player=null;}if(!onlineQueueUrls.isEmpty()){String n=onlineQueueNames.remove(0),u=onlineQueueUrls.remove(0);playYouTube(n,u);}else if(!queue.isEmpty()){int i=queue.remove(0);playIndex(i);}else if(current>=0&&current+1<files.size())playIndex(current+1);refreshInfo();}
+  void stop(){if(player!=null){player.stop();player.release();player=null;}if(nowPlaying!=null)nowPlaying.setText("หยุดเล่น  •  "+(current>=0&&current<names.size()?names.get(current):"ยังไม่มีเพลง"));}
+  void playYouTube(String title,String url){nowPlaying.setText("กำลังเล่น YouTube  •  "+title);history.remove(title);history.add(title);if(history.size()>30)history.remove(0);refreshInfo();String id=url.replaceFirst(".*(?:v=|youtu.be/|shorts/)([A-Za-z0-9_-]{6,}).*","$1");WebView w=new WebView(this);w.setBackgroundColor(Color.BLACK);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setMediaPlaybackRequiresUserGesture(false);w.setWebViewClient(new WebViewClient());String html="<html><body style='margin:0;background:#000'><iframe width='100%' height='100%' src='https://www.youtube.com/embed/"+id+"?autoplay=1' frameborder='0' allow='autoplay; encrypted-media' allowfullscreen></iframe></body></html>";w.loadDataWithBaseURL("https://www.youtube.com",html,"text/html","UTF-8",null);LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.addView(w,new LinearLayout.LayoutParams(-1,0,1));Button open=button("เปิดในแอป YouTube");open.setOnClickListener(v->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url))));box.addView(open,new LinearLayout.LayoutParams(-1,dp(50)));new AlertDialog.Builder(this).setTitle(title).setView(box).setNegativeButton("ปิด",null).show();}
+  @Override protected void onDestroy(){stop();super.onDestroy();}
 }

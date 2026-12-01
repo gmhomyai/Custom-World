@@ -1,14 +1,18 @@
-# Custom World — ข้อกำหนดเกม Multiplayer
+﻿# Karaoke Project
 
-เอกสารสรุปกติกาที่ตกลงกันในบทสนทนา แบ่งเป็น 6 หมวด:
+ระบบ Karaoke แบบเว็บ Local/Remote และ Android APK
 
-1. [Lobby และระบบห้อง](01-lobby-and-rooms.md)
-2. [วงจรการแข่งขัน การเข้าออก และ AI](02-match-lifecycle-and-ai.md)
-3. [คะแนนและบทลงโทษ](03-scoring-and-penalties.md)
-4. [การอุทธรณ์คะแนน](04-appeals.md)
-5. [Admin คิวงานและประวัติ](05-admin-queue-and-audit.md)
-6. [แชต เสียง และ Discord](06-chat-voice-and-discord.md)
+## เว็บ
 
-เอกสารเป็นข้อกำหนดเชิงออกแบบ ยังไม่ใช่โค้ดที่พัฒนาแล้ว
+    cd karaoke-player
+    node server.mjs
 
-ก่อนกำหนดหรือแก้กฎ โปรดตรวจ [แฟ้มรวมและดัชนีกฎ](RULES_INDEX.md) เพื่อค้นหากฎเดิมและป้องกันความซ้ำซ้อน
+เปิด http://localhost:8787/karaoke-player/
+
+ตั้งค่า YouTube API ผ่านหน้าเว็บหรือ environment variable YOUTUBE_API_KEY
+
+## Android
+
+เปิดโฟลเดอร์ android-karaoke ใน Android Studio แล้ว Build APK
+
+ไฟล์ลับและ API Key ไม่เก็บใน Repository นี้

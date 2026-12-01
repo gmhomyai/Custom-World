@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HOMYAI PLAYER</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">LOCAL WI-FI KARAOKE</p>
+        <h1>HOMYAI PLAYER</h1>
+      </div>
+      <div class="top-actions">
+        <span id="connectionStatus" class="status-dot">พร้อมใช้งาน</span>
+        <span id="roleBadge" class="role-badge">—</span>
+        <span id="pointsBadge" class="points-badge" hidden>แต้ม <b id="pointsValue">0</b></span>
+        <span id="visitorBadge" class="visitor-badge" hidden>👥 วันนี้ <b id="visitorsToday">0</b> · รวม <b id="visitorsTotal">0</b></span>
+        <a class="button discord-link" href="https://discord.gg/8XVtpqNYt" target="_blank" rel="noreferrer" title="เข้ากลุ่ม Discord">💬 Discord ↗</a>
+        <a id="adminLink" class="button ghost" href="/admin" hidden>จัดการระบบ</a>
+        <a class="button ghost" href="/account/password">เปลี่ยนรหัสผ่าน</a>
+        <button id="logoutBtn" class="button ghost">ออกจากระบบ</button>
+        <button id="castHelpBtn" class="button ghost" type="button">ส่งจอไปทีวี</button>
+        <button id="openPlayerBtn" class="button primary">เปิดจอเล่นเพลง</button>
+      </div>
+    </header>
+
+    <section id="controlScreen" class="control-layout screen-control">
+      <aside class="sidebar panel">
+        <section class="popular-sidebar" aria-labelledby="popularTitle"><h2 id="popularTitle">🎵 เล่นบ่อย 10 อันดับ</h2><p class="muted">รายการรวมของสมาชิกทุกคน</p><div id="popularTop10" class="popular-list"><span class="muted">กำลังโหลด...</span></div></section>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">LIBRARY</p>
+            <h2>คลังเพลง</h2>
+          </div>
+          <span id="localCount" class="count-badge">0</span>
+        </div>
+        <button id="chooseFolderBtn" class="button primary full">เลือกโฟลเดอร์เพลง</button>
+        <button id="chooseFilesBtn" class="button ghost full">เลือกไฟล์เพลง/วิดีโอ</button>
+        <button id="rescanBtn" class="button ghost full" disabled>สแกนเพลงใหม่</button>
+        <button id="serverRefreshBtn" class="button ghost full">อัปเดตคลังเพลงเซิร์ฟเวอร์</button>
+        <p id="serverLibraryStatus" class="muted" role="status">กำลังโหลดคลังเพลงเซิร์ฟเวอร์...</p>
+        <p id="folderLabel" class="muted">ยังไม่ได้เลือกโฟลเดอร์</p>
+        <div class="source-legend">
+          <span><i class="legend local"></i> LOCAL</span>
+          <span><i class="legend youtube"></i> YOUTUBE</span>
+        </div>
+        <a class="tool-link" href="setup.html" target="_blank" rel="noreferrer">🛠 เครื่องมือก่อนเริ่มใช้งาน ↗</a>
+        <button id="mixerBtn" class="button ghost full">มิกเซอร์ Input / Output</button>
+        <button id="remoteBtn" class="button ghost full">รีโมตมือถือ / QR</button>
+      </aside>
+
+      <section class="workspace">
+        <section id="mixerPanel" class="panel mixer-panel hidden">
+          <div class="panel-heading"><div><p class="eyebrow">AUDIO MIXER</p><h2>มิกเซอร์อินพุต / เอาต์พุต</h2></div><button id="closeMixerBtn" class="text-button">ปิด</button></div>
+          <div class="mixer-grid">
+            <div class="mixer-channel"><p class="eyebrow">INPUT · MICROPHONE</p><label>ระดับไมค์ <input id="micVolume" type="range" min="0" max="1" step=".01" value="1"></label><label>ไมค์บาลานซ์ <input id="micBalance" type="range" min="-1" max="1" step=".01" value="0"></label><button id="micButton" class="button ghost">เปิดไมโครโฟน</button><small>Auto-tune/เอฟเฟกต์ไมค์จะเชื่อมในขั้นถัดไป</small></div>
+            <div class="mixer-channel"><p class="eyebrow">OUTPUT · MUSIC</p><label>Master Volume <input id="mixerMaster" type="range" min="0" max="1" step=".01" value="1"></label><label>Balance ซ้าย/ขวา <input id="mixerBalance" type="range" min="-1" max="1" step=".01" value="0"></label><label>Echo <input id="mixerEcho" type="range" min="0" max="1" step=".01" value="0"></label><small>เอาต์พุตเพลงในเครื่องรองรับการปรับเสียงผ่าน Web Audio</small></div>
+            <div class="mixer-channel eq-channel"><p class="eyebrow">EQUALIZER · 7 BANDS + โหมดสถานที่</p><label>โหมดเสียง<select id="eqPreset"></select></label><div id="eqBands" class="eq-bands"></div><label>ปรับระดับเสียงรวม (dB) <input id="eqTrim" type="range" min="-12" max="12" step="0.5" value="0"><output id="eqTrimValue">0.0 dB</output></label><label>คียเสียง ±12 semitone (YouTube ใช้ความเร็วใกล้เคียง) <input id="eqKey" type="range" min="-12" max="12" step="1" value="0"><output id="eqKeyValue">ปกติ · 100%</output></label><small id="eqStatus">ปรับค่าแล้วมีผลกับเพลงในเครื่องและจอเล่นแยก</small><button id="saveEqBtn" class="button ghost">บันทึกเป็นแม่แบบของฉัน</button></div>
+            <div class="mixer-channel"><p class="eyebrow">MASTER</p><label>Master Output <input id="masterOutput" type="range" min="0" max="1" step=".01" value="1"></label><button id="muteAllBtn" class="button ghost">Mute ทั้งหมด</button><small>เพลง YouTube ปรับได้จำกัดตามข้อกำหนดของ YouTube</small></div>
+          </div>
+        </section>
+        <div class="workspace-grid">
+          <div class="main-column">
+            <section id="inlinePlayer" class="panel inline-player hidden">
+          <div id="inlineStage" class="inline-stage"><span>เลือกเพลงเพื่อเริ่มเล่น</span></div>
+          <div class="inline-now"><div><p class="eyebrow">NOW PLAYING</p><strong id="inlineTitle">ยังไม่มีเพลง</strong><small id="inlineMeta"></small></div><div class="inline-actions"><label class="mixer-control">เสียง <input id="volumeControl" type="range" min="0" max="1" step=".01" value="1"></label><label class="mixer-control">บาลานซ์ <input id="balanceControl" type="range" min="-1" max="1" step=".01" value="0"></label><span id="normStatus" class="norm-status muted" title="ระดับเสียงที่ปรับให้เท่ากันต่อเพลง">ความดัง: —</span><div id="youtubeVolumeControls" class="yt-volume-controls hidden"><button id="ytVolDown" class="button ghost" type="button" title="ลดเสียงคลิปนี้">−</button><span id="ytVolValue">100%</span><button id="ytVolUp" class="button ghost" type="button" title="เพิ่มเสียงคลิปนี้">+</button><small>เสียงคลิปนี้ (จำไว้)</small></div><button id="vocalReduceBtn" class="button ghost">ลดเสียงร้อง</button><button id="inlineStopBtn" class="button ghost">หยุด</button></div></div>
+        </section>
+        <div class="search-panel panel">
+          <div class="search-row">
+            <label class="search-box">
+              <span>⌕</span>
+              <input id="searchInput" type="search" placeholder="ค้นหาชื่อเพลง ศิลปิน หรือรหัสเพลง..." autocomplete="off">
+            </label>
+            <button id="searchBtn" class="button primary">ค้นหา</button>
+          </div>
+          <div class="search-mode-row"><span class="muted">แหล่งค้นหา</span><select id="searchMode" aria-label="แหล่งค้นหา"><option value="both">ในเครื่องก่อน → YouTube</option><option value="local">ในเครื่องก่อน</option><option value="youtube">YouTube</option></select></div>
+        </div>
+
+            <section class="panel results-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">SEARCH RESULTS</p><h2 id="resultsTitle">เพลงที่อัปเดตล่าสุด</h2></div>
+              <span id="resultHint" class="muted">เลือกโฟลเดอร์เพื่อเริ่ม</span>
+            </div>
+            <div id="bulkPlaylistBar" class="bulk-playlist-bar" hidden>
+              <span id="bulkCount" class="bulk-count">เลือก 0 เพลง</span>
+              <button id="bulkSelectPageBtn" class="button ghost" type="button">เลือกหน้านี้</button>
+              <button id="bulkAddBtn" class="button primary" type="button">เพิ่มเข้าเพลย์ลิสต์ทั้งหมด</button>
+              <button id="bulkClearBtn" class="text-button" type="button">ยกเลิก</button>
+            </div>
+            <div id="results" class="song-list empty-state">
+              <div class="empty-icon">♫</div>
+              <strong>ยังไม่มีรายการเพลง</strong>
+              <span>เลือกโฟลเดอร์ eXtreme Karaoke VCD เพื่อสแกนเพลง</span>
+            </div>
+            <div class="list-pager"><button id="resultsPrev" class="button ghost" type="button">← ก่อนหน้า</button><span id="resultsPage">หน้า 1 / 1</span><button id="resultsNext" class="button ghost" type="button">ถัดไป →</button></div>
+            </section>
+          </div>
+          <aside class="panel queue-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">UP NEXT</p><h2>คิวเพลง</h2></div>
+              <div class="queue-tools"><label class="auto-toggle"><input id="autoPlayToggle" type="checkbox" checked> เล่นต่ออัตโนมัติ</label><button id="clearQueueBtn" class="text-button">ล้างคิว</button></div>
+            </div>
+            <div id="queue" class="song-list empty-state compact">
+              <span>ยังไม่มีเพลงในคิว</span>
+            </div>
+            <div class="mini-player">
+              <div class="mini-screen"><span id="miniSource" class="source-badge local">—</span><strong id="miniTitle">ยังไม่มีเพลง</strong><small id="miniMeta">เลือกเพลงเพื่อเริ่มเล่น</small></div>
+              <div class="mini-controls"><button id="prevBtn" title="เพลงก่อนหน้า">⏮</button><button id="pauseBtn" title="เล่น/หยุด">▶</button><button id="nextBtn" title="เพลงถัดไป">⏭</button><button id="skipBtn" title="ข้ามเพลง">ข้าม</button></div>
+            </div>
+            <div class="history-section">
+              <div class="panel-heading"><div><p class="eyebrow">PLAY HISTORY</p><h2>ประวัติรายการเล่น</h2></div><button id="clearHistoryBtn" class="text-button">ล้างประวัติ</button></div>
+              <div id="history" class="song-list empty-state compact"><span>ยังไม่มีประวัติการเล่น</span></div>
+            </div>
+          </aside>
+        </div>
+        <section class="panel playlist-panel"><div class="panel-heading"><div><p class="eyebrow">PLAYLISTS</p><h2>เพลย์ลิสต์</h2></div><span id="playlistStatus" class="muted" role="status"></span></div><div class="playlist-controls"><label for="playlistSelect">รายการ</label><select id="playlistSelect"><option value="popular">เพลงที่เล่นบ่อย · ทุกคน</option></select><button id="playlistCreate" class="button ghost" type="button">สร้าง</button><button id="playlistRename" class="button ghost" type="button">เปลี่ยนชื่อ</button><button id="playlistDelete" class="button ghost" type="button">ลบรายการ</button></div><p class="muted">เพลย์ลิสต์ของคุณเป็นส่วนตัว · เพลงที่เล่นบ่อยเป็นรายการร่วม 20 อันดับ นับจากการกดเล่นเพลงเซิร์ฟเวอร์และ YouTube</p><div id="playlistSongs" class="song-list empty-state compact"><span>ยังไม่มีเพลงในรายการ</span></div><div class="list-pager"><button id="playlistPrev" class="button ghost" type="button">← ก่อนหน้า</button><span id="playlistPage">หน้า 1 / 1</span><button id="playlistNext" class="button ghost" type="button">ถัดไป →</button></div></section>
+      </section>
+    </section>
+  </main>
+  <div id="remoteModal" class="modal hidden"><div class="modal-card"><button id="closeRemoteBtn" class="modal-close">×</button><p class="eyebrow">MOBILE REMOTE</p><h2>สแกนเพื่อเชื่อมต่อมือถือ</h2><img id="qrImage" class="qr-image" alt="QR สำหรับรีโมตมือถือ"><code id="remoteUrl"></code><p>มือถือและคอมพิวเตอร์ต้องอยู่ Wi‑Fi เดียวกัน</p></div></div>
+  <div id="castHelpModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="castHelpTitle"><div class="modal-card cast-guide"><button id="closeCastHelp" class="modal-close" type="button" aria-label="ปิด">×</button><p class="eyebrow">TV DISPLAY</p><h2 id="castHelpTitle">ส่งจอไปทีวี</h2><p>ปุ่มนี้แสดงวิธีใช้งาน ยังไม่ได้เชื่อมต่อทีวีอัตโนมัติ</p><ol><li><b>Chromecast / Google TV:</b> เปิดหน้าจอที่ต้องการส่งใน Chrome แล้วใช้เมนู ⋮ → ส่ง / Cast → เลือกอุปกรณ์และแหล่งภาพ</li><li><b>Miracast:</b> บน Windows กด <b>Win + K</b> แล้วเลือกทีวีที่รองรับ</li></ol><p>ตรวจสอบว่าอุปกรณ์อยู่ในเครือข่ายที่เหมาะสม และเลือกแหล่งเสียงตามวิธีส่งภาพ เสียงและวิดีโอบางรายการอาจมีข้อจำกัด</p><p>ยังไม่ได้ทดสอบกับทีวีจริง</p></div></div>
+
+  <template id="songTemplate">
+    <article class="song-item">
+      <div class="song-main">
+        <span class="source-badge"></span>
+        <div class="song-copy"><strong class="song-title"></strong><span class="song-meta"></span></div>
+      </div>
+      <div class="song-actions"><button class="play-now">เล่น</button><button class="add-queue">+ คิว</button></div>
+    </article>
+  </template>
+  <script src="button-highlight.js"></script>
+  <script src="tempo.js"></script>
+  <script src="normalization.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

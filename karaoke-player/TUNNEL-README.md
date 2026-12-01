@@ -1,60 +1,58 @@
-# อัปเดตลิงก์ Karaoke Named Tunnel
+# HOMYAI Stable Domain (Cloudflare Named Tunnel)
 
-สคริปต์นี้ใช้กับเครื่องเซิร์ฟเวอร์ 105 และใช้ **Named Tunnel เดิม** จาก `%USERPROFILE%\.cloudflared\config.yml` ไม่สร้าง Quick Tunnel ใหม่ จากนั้นอัปเดต `server-config.json` ให้ APK อ่านลิงก์จาก raw GitHub
+โดเมนถาวรของเครื่องเซิร์ฟเวอร์ 105 คือ **`homyai.party`** (จดทะเบียนผ่าน Cloudflare Registrar) ใช้ Cloudflare Named Tunnel ตัวเดียวร่วมกันทั้ง Palworld Panel และ Karaoke
 
-## ใช้งาน
+## ลิงก์ที่ใช้งาน
 
-ต้องเปิดเว็บ Karaoke ที่ `http://127.0.0.1:8787` และมี `hostname` ใน config เดิมก่อน แล้วรันจาก root ของ repo:
+| ลิงก์ | ปลายทาง |
+|---|---|
+| <https://homyai.party/> | Palworld Panel (Apache/XAMPP พอร์ต 80) |
+| <https://www.homyai.party/> | Palworld Panel |
+| <https://panel.homyai.party/> | Palworld Panel |
+| <https://pal.homyai.party/> | Palworld Panel |
+| <https://karaoke.homyai.party/karaoke-player/> | Karaoke (Node พอร์ต 8787) |
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\karaoke-player\start-online.ps1
+ลิงก์ config สำหรับ APK:
+
+```text
+https://raw.githubusercontent.com/gmhomyai/Custom-World/main/karaoke-player/server-config.json
 ```
 
-หรือดับเบิลคลิก `karaoke-player\start-online.bat` สคริปต์จะอ่าน tunnel/hostname เดิม แล้วรัน `cloudflared tunnel run <tunnel-id>` จากนั้นทำสิ่งต่อไปนี้:
+## โครงสร้าง tunnel
 
-1. เขียน `onlineUrl` เป็น `https://<hostname เดิม>/karaoke-player/`
-2. ตรวจ JSON ด้วย `ConvertFrom-Json` ก่อนเขียนไฟล์
-3. `git add` เฉพาะ `server-config.json`
-4. commit ด้วยข้อความ `Update online tunnel URL`
-5. push ไป `origin main`
+- Tunnel name: `homyai-karaoke`
+- Tunnel ID: `a3829447-c24d-4f86-b0d8-cecb62aee927`
+- Config: `C:\Users\homyai-home\.cloudflared\config-homyai.yml`
+- Credentials: `C:\Users\homyai-home\.cloudflared\a3829447-c24d-4f86-b0d8-cecb62aee927.json`
 
-ทดสอบโดยไม่เขียนไฟล์หรือ push:
+> tunnel นี้อยู่ใน Cloudflare account **Homyai001** ซึ่งเป็น account เดียวกับโดเมน `homyai.party` (สำคัญ: tunnel กับโดเมนต้องอยู่ account เดียวกัน)
+
+## Scheduled Task
+
+Task ชื่อ **`HomYai HomyaiParty Tunnel`** รันด้วยสิทธิ์ SYSTEM ตอนเปิดเครื่อง:
+
+```powershell
+# ต้องใช้ Administrator
+Get-ScheduledTask -TaskName 'HomYai HomyaiParty Tunnel'
+Start-ScheduledTask -TaskName 'HomYai HomyaiParty Tunnel'
+```
+
+สคริปต์ติดตั้ง/ซ่อม task อยู่ที่ `install-homyai-tunnel.ps1` (ในโฟลเดอร์นี้)
+
+## สิ่งที่ต้องรู้
+
+- **Palworld ตัวเกม** ยังใช้ playit.gg เหมือนเดิม เพราะ Cloudflare Tunnel ไม่รองรับ UDP
+- **PalPanel Discord** อัปเดตเป็นลิงก์ถาวร `https://homyai.party/` แล้ว และปิด task quick tunnel เดิม (`PalPanel Cloudflare Tunnel`) เพื่อไม่ให้มี URL สุ่มซ้ำ
+- **`qd.je`** ถูกพักไว้ เพราะ nameserver ยังอยู่ที่ DigitalPlat; หากต้องการใช้ภายหลังต้องเปลี่ยน NS เป็น `khloe.ns.cloudflare.com` และ `razvan.ns.cloudflare.com` ก่อน
+
+## อัปเดตลิงก์ APK
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\karaoke-player\update-tunnel-config.ps1 `
-  -RepoRoot . -TunnelUrl https://qd.je -DryRun
+  -RepoRoot . -TunnelUrl https://karaoke.homyai.party -DryRun
 ```
 
-หากเว็บเซิร์ฟเวอร์อยู่ในโฟลเดอร์อื่นและต้องการให้สคริปต์ช่วยเปิด Node ด้วย ให้ใช้:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\karaoke-player\start-online.ps1 `
-  -StartServer -ServerRoot 'C:\path\to\karaoke-player'
-```
-
-> ถ้า `server.mjs` ของเว็บมีการเริ่ม named tunnel เองอยู่แล้ว อย่าเปิด launcher นี้ซ้ำ เพราะจะทำให้ tunnel เดียวกันทำงานสอง process ให้เลือกใช้วิธีใดวิธีหนึ่ง
-
-## ตั้ง tunnel ให้รันถาวร (ต้องใช้ Administrator)
-
-```powershell
-Start-Process powershell -Verb RunAs -ArgumentList @(
-  '-NoProfile','-ExecutionPolicy','Bypass','-File',
-  'C:\Custom-World\karaoke-player\install-tunnel-task.ps1'
-)
-```
-
-สคริปต์จะหยุดเฉพาะ cloudflared ที่เป็นของ Karaoke (`tunnel ID` เดิม หรือ `cloudflared-quick.yml`) ไม่แตะ playit/Palworld แล้วสร้าง Scheduled Task ชื่อ `HomYai Karaoke Tunnel` ให้เริ่มตอนเปิดเครื่อง
-
-## ต้องเปลี่ยน Nameserver ที่ DigitalPlat
-
-โดเมน `qd.je` ต้องชี้ nameserver ไปที่ Cloudflare ก่อน ลิงก์จึงจะใช้งานได้:
-
-```text
-khloe.ns.cloudflare.com
-razvan.ns.cloudflare.com
-```
-
-เปลี่ยนได้ที่ Dashboard ของ DigitalPlat: <https://domain.digitalplat.org/> จากนั้นรอ Cloudflare ตรวจสอบจนสถานะ zone เป็น Active
+เมื่อไม่ใส่ `-DryRun` สคริปต์จะเขียน `onlineUrl` เป็น `https://karaoke.homyai.party/karaoke-player/` แล้ว commit/push เฉพาะ `server-config.json`
 
 ## Git credentials
 
@@ -66,5 +64,3 @@ git config --global user.name "ชื่อของคุณ"
 git config --global user.email "อีเมลของคุณ"
 git push origin main
 ```
-
-บัญชีที่ login ต้องมีสิทธิ์เขียน `gmhomyai/Custom-World` หากใช้ HTTPS และไม่ใช้ `gh` ให้ใช้ Git Credential Manager หรือ SSH key แทนการฝัง token ใน URL/สคริปต์

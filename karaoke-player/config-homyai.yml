@@ -1,0 +1,15 @@
+tunnel: a3829447-c24d-4f86-b0d8-cecb62aee927
+credentials-file: C:\Users\homyai-home\.cloudflared\a3829447-c24d-4f86-b0d8-cecb62aee927.json
+
+ingress:
+  - hostname: homyai.party
+    service: http://127.0.0.1:80
+  - hostname: www.homyai.party
+    service: http://127.0.0.1:80
+  - hostname: panel.homyai.party
+    service: http://127.0.0.1:80
+  - hostname: pal.homyai.party
+    service: http://127.0.0.1:80
+  - hostname: karaoke.homyai.party
+    service: http://127.0.0.1:8787
+  - service: http_status:404

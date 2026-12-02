@@ -67,11 +67,34 @@ async function refresh() {
   }
 }
 
+function reportMediaState() {
+  const s = state.current || null;
+  const playing = !!(localActive && localMedia ? !localMedia.paused : localActive);
+  const mediaState = {
+    title: s?.title || 'HOMYAI Karaoke',
+    artist: s?.meta || (s?.source === 'youtube' ? 'YouTube' : 'Karaoke'),
+    playing,
+    artwork: s ? cover(s) : ''
+  };
+  window.__karaokeMediaState = mediaState;
+  try { if (window.AndroidMedia) window.AndroidMedia.update(mediaState.title, mediaState.artist, mediaState.playing, mediaState.artwork); } catch {}
+  try {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: mediaState.title, artist: mediaState.artist, artwork: mediaState.artwork ? [{ src: mediaState.artwork }] : [] });
+      navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+      navigator.mediaSession.setActionHandler('play', () => window.__karaokeMediaCommand('play'));
+      navigator.mediaSession.setActionHandler('pause', () => window.__karaokeMediaCommand('pause'));
+      navigator.mediaSession.setActionHandler('previoustrack', () => window.__karaokeMediaCommand('previous'));
+      navigator.mediaSession.setActionHandler('nexttrack', () => window.__karaokeMediaCommand('next'));
+    }
+  } catch {}
+}
+
 function renderNow() {
   const s = state.current || null;
   updateLocalButton();
   const sig = s ? JSON.stringify([s.id, s.title, s.meta, s.source, s.folder]) : 'none';
-  if (sig === nowSig) return;
+  if (sig === nowSig) { reportMediaState(); return; }
   nowSig = sig;
   if ((s?.id || null) !== currentId) {
     currentId = s?.id || null;
@@ -88,6 +111,7 @@ function renderNow() {
   const folder = $('nowFolder');
   if (s?.folder) { folder.textContent = '📁 ' + s.folder; folder.classList.remove('hidden'); }
   else folder.classList.add('hidden');
+  reportMediaState();
 }
 
 function renderBanner() {
@@ -342,6 +366,28 @@ $('searchMode').onclick = () => {
   lastQuery = '';
   runSearch();
 };
+
+window.__karaokeMediaCommand = (cmd) => {
+  if (cmd === 'next') return act('next');
+  if (cmd === 'previous') return act('previous');
+  if (cmd === 'play' || cmd === 'pause') {
+    if (localMedia) {
+      if (localMedia.paused) localMedia.play().catch(() => {}); else localMedia.pause();
+      reportMediaState();
+      return;
+    }
+    return act('pause');
+  }
+};
+
+const _origStopLocal = stopLocal;
+stopLocal = function() { _origStopLocal(); reportMediaState(); };
+const _origToggleLocal = toggleLocal;
+toggleLocal = async function() { await _origToggleLocal(); reportMediaState(); };
+
+document.addEventListener('play', e => { if (e.target === localMedia) reportMediaState(); }, true);
+document.addEventListener('pause', e => { if (e.target === localMedia) reportMediaState(); }, true);
+document.addEventListener('ended', e => { if (e.target === localMedia) { reportMediaState(); act('next'); } }, true);
 
 checkSession();
 refresh();

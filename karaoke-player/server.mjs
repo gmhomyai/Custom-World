@@ -47,6 +47,8 @@ const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charse
 const publicFiles = new Set(['index.html','player.html','remote.html','mobile.html','setup.html','app.js','player.js','remote.js','mobile.js','button-highlight.js','tempo.js','normalization.js','styles.css','mobile.css']);
 const publicRemoteGet = new Set(['/karaoke-player/remote.html','/karaoke-player/remote.js','/karaoke-player/mobile.html','/karaoke-player/mobile.js','/karaoke-player/mobile.css','/karaoke-player/styles.css','/karaoke-player/button-highlight.js','/api/remote/state','/api/remote/events','/api/remote/search','/api/remote/session']);
 const server = http.createServer(async(req,res)=>{
+  const forwardedProto=String(req.headers['x-forwarded-proto']||'').split(',')[0].trim().toLowerCase();
+  if(forwardedProto==='http'&&req.headers.host){res.writeHead(308,{Location:`https://${req.headers.host}${req.url}`});return res.end();}
   let pathname;try{pathname=decodeURIComponent(new URL(req.url, `http://${req.headers.host}`).pathname);}catch{return json(res,400,{error:'Bad request'});}
   const visitPages=new Set(['/account','/account/','/account/password','/account/password/','/karaoke-player','/karaoke-player/','/karaoke-player/index.html','/karaoke-player/player.html','/karaoke-player/remote.html','/karaoke-player/mobile.html','/karaoke-player/setup.html','/admin','/admin/']);
   if(req.method==='GET'&&visitPages.has(pathname))recordVisit(req).catch(()=>{});

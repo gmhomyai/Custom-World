@@ -154,6 +154,7 @@ public class MainActivity extends Activity {
     if (webView != null) {
       webView.onPause();
       webView.onResume();
+      webView.dispatchWindowVisibilityChanged(android.view.View.VISIBLE);
     }
   }
 

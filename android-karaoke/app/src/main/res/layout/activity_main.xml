@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:background="#0D111B">
 
-    <WebView
+    <com.homyai.karaoke.KeepAliveWebView
         android:id="@+id/webview"
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>

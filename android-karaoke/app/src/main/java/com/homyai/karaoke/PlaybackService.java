@@ -5,16 +5,15 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
-import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 
 public class PlaybackService extends Service {
   public static final String CHANNEL_ID = "karaoke_playback";
@@ -28,6 +27,7 @@ public class PlaybackService extends Service {
   private static PlaybackService instance;
   private MediaSession mediaSession;
   private NotificationManager nm;
+  private PowerManager.WakeLock wakeLock;
   private String title = "HOMYAI Karaoke";
   private String artist = "พร้อมเล่นเพลง";
   private Bitmap artwork;
@@ -40,6 +40,8 @@ public class PlaybackService extends Service {
     super.onCreate();
     instance = this;
     nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+    PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+    if (pm != null) wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HomyaiKaraoke:Playback");
     createChannel();
     mediaSession = new MediaSession(this, "HomyaiKaraoke");
     mediaSession.setCallback(new MediaSession.Callback() {
@@ -147,6 +149,14 @@ public class PlaybackService extends Service {
     return new Notification.Action.Builder(icon, title, pi).build();
   }
 
+  void updateWakeLock() {
+    try {
+      if (wakeLock == null) return;
+      if (playing) { if (!wakeLock.isHeld()) wakeLock.acquire(10 * 60 * 60 * 1000L); }
+      else if (wakeLock.isHeld()) wakeLock.release();
+    } catch (Exception ignored) {}
+  }
+
   public void update(String t, String a, boolean p, Bitmap art) {
     if (t != null) title = t;
     if (a != null) artist = a;
@@ -154,10 +164,12 @@ public class PlaybackService extends Service {
     if (art != null) artwork = art;
     updateMetadata();
     updatePlaybackState();
+    updateWakeLock();
     if (nm != null) nm.notify(1, buildNotification());
   }
 
   @Override public void onDestroy() {
+    try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
     if (mediaSession != null) { mediaSession.setActive(false); mediaSession.release(); }
     instance = null;
     super.onDestroy();

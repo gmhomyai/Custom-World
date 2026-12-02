@@ -1,16 +1,20 @@
 package com.homyai.karaoke;
 
 import android.app.Activity;
+import android.app.PictureInPictureParams;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.Rational;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
-  static final String APP_URL = "https://karaoke.homyai.party/karaoke-player/";
+  static final String APP_URL = "https://karaoke.homyai.party/karaoke-player/mobile.html";
 
   WebView webView;
 
@@ -26,6 +30,7 @@ public class MainActivity extends Activity {
     s.setAllowFileAccess(true);
     s.setAllowContentAccess(true);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+    s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
     webView.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -39,6 +44,27 @@ public class MainActivity extends Activity {
 
     if (savedInstanceState != null) webView.restoreState(savedInstanceState);
     else webView.loadUrl(APP_URL);
+  }
+
+  @Override public void onUserLeaveHint() {
+    super.onUserLeaveHint();
+    enterPipIfSupported();
+  }
+
+  void enterPipIfSupported() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      try {
+        PictureInPictureParams params = new PictureInPictureParams.Builder()
+          .setAspectRatio(new Rational(16, 9))
+          .build();
+        enterPictureInPictureMode(params);
+      } catch (Exception ignored) {}
+    }
+  }
+
+  @Override public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
+    super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+    if (webView != null) webView.setVisibility(android.view.View.VISIBLE);
   }
 
   @Override protected void onSaveInstanceState(Bundle outState) {

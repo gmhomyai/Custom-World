@@ -149,12 +149,20 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onPause() {
+    boolean inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
     super.onPause();
     // Keep WebView media/timers alive for background playback
+    if (webView != null && !inPip) {
+      try { webView.onResume(); } catch (Exception ignored) {}
+      try { webView.dispatchWindowVisibilityChanged(android.view.View.VISIBLE); } catch (Exception ignored) {}
+    }
+  }
+
+  @Override protected void onStop() {
+    super.onStop();
     if (webView != null) {
-      webView.onPause();
-      webView.onResume();
-      webView.dispatchWindowVisibilityChanged(android.view.View.VISIBLE);
+      try { webView.onResume(); } catch (Exception ignored) {}
+      try { webView.dispatchWindowVisibilityChanged(android.view.View.VISIBLE); } catch (Exception ignored) {}
     }
   }
 

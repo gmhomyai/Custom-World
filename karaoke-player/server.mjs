@@ -65,8 +65,14 @@ const server = http.createServer(async(req,res)=>{
   }
   try{if(await handleAccount(req,res,pathname))return;}catch{ return json(res,503,{error:'ระบบสมาชิกไม่พร้อมใช้งาน'}); }
   let user;try{user=await authenticatedUser(req);}catch{return json(res,503,{error:'ระบบสมาชิกไม่พร้อมใช้งาน'});}
-  const publicRemote = (req.method==='GET'&&publicRemoteGet.has(pathname)) || (req.method==='POST'&&pathname==='/api/remote/action');
+  const publicDownload = req.method==='GET' && /^\/downloads\/[A-Za-z0-9._-]+\.apk$/i.test(pathname);
+  const publicRemote = publicDownload || (req.method==='GET'&&publicRemoteGet.has(pathname)) || (req.method==='POST'&&pathname==='/api/remote/action');
   if(!user&&!publicRemote){if(req.method==='GET'&&!pathname.startsWith('/api/')){res.writeHead(303,{'Location':'/account','Cache-Control':'no-store'});return res.end();}return json(res,401,{error:'กรุณาเข้าสู่ระบบ'});}
+  if(publicDownload){
+    const dlName = path.basename(pathname);
+    const dlFile = path.resolve(root, '..', 'karaoke-auth', 'public', 'downloads', dlName);
+    return fs.stat(dlFile,(err,stat)=>{ if(err||!stat.isFile()){res.writeHead(404);return res.end('Not found');} res.writeHead(200,{'Content-Type':'application/vnd.android.package-archive','Content-Disposition':`attachment; filename="${dlName}"`,'Content-Length':stat.size,'Cache-Control':'no-store'}); fs.createReadStream(dlFile).pipe(res); });
+  }
   if(rejectUnsafeMutation(req,res))return;
   if(['/api/youtube-key','/api/restart','/api/convert/info','/api/convert/start','/api/convert/status','/api/convert/open'].includes(pathname)&&user.role!=='admin')return json(res,403,{error:'เฉพาะผู้ดูแลระบบ'});
   if(pathname==='/api/session'&&req.method==='GET')return json(res,200,{user:publicUser(user)});
